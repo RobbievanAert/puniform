@@ -537,11 +537,11 @@ hybrid <- function(m1i, m2i, mi, ri, sd1i, sd2i, sdi, n1i, n2i, ni, tobs, yi, vi
     ### Transform results of fixed-effect meta-analysis
     if (side == "left") 
     { # Re-mirror estimates
-      res4$est.fe <- est.fe*-1
-      tmp <- ci.ub.fe
-      res4$ci.ub.fe <- ci.lb.fe*-1
+      res4$est.fe <- res4$est.fe*-1
+      tmp <- res4$ci.ub.fe
+      res4$ci.ub.fe <- res4$ci.lb.fe*-1
       res4$ci.lb.fe <- tmp*-1
-      res4$zval.fe <- zval.fe*-1
+      res4$zval.fe <- res4$zval.fe*-1
     }
   } else
   { # Assign NAs to objects if implementation == "multiple"
