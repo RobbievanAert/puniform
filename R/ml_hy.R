@@ -2,6 +2,7 @@
 ml_hy <- function(par, es, mods, n_bs, par_fixed, transf, verbose)
 {
   yi <- es$yi
+  if (!length(yi)) stop("No studies supplied.")
   vi <- es$vi
   ycv <- es$ycv
   conventional <- es$conventional
@@ -24,20 +25,16 @@ ml_hy <- function(par, es, mods, n_bs, par_fixed, transf, verbose)
   X <- model.matrix(mods, data = es)
   
   ### Compute the means
-  M <- X %*% bs
-  
+  M <- as.numeric(X %*% bs)
+
   ### Compute the log-likelihood of the truncated densities
-  q <- mapply(function(M, yi, vi, ycv, conventional, tau2)
-  {
-    ifelse(conventional == 1, 
-           ifelse(yi > ycv,
-                  dnorm(yi, mean = M, sd = sqrt(vi+tau2), log = TRUE) -
-                    pnorm(ycv, mean = M, sd = sqrt(vi+tau2), lower.tail = FALSE, log.p = TRUE),
-                  dnorm(yi, mean = M, sd = sqrt(vi+tau2), log = TRUE) - 
-                    pnorm(ycv, mean = M, sd = sqrt(vi+tau2), log.p = TRUE)),
-           dnorm(yi, mean = M, sd = sqrt(vi+tau2), log = TRUE))
-    
-  }, M = M, yi = yi, vi = vi, ycv = ycv, conventional = conventional, MoreArgs = list(tau2 = tau2))
+  sd <- sqrt(vi + tau2)
+  q <- dnorm(yi, mean = M, sd = sd, log = TRUE)
+  q <- ifelse(rep_len(conventional, length(yi)) == 1,
+              q - ifelse(yi > ycv,
+                         pnorm(ycv, mean = M, sd = sd, lower.tail = FALSE, log.p = TRUE),
+                         pnorm(ycv, mean = M, sd = sd, log.p = TRUE)),
+              q)
   
   return(-sum(q))
 }

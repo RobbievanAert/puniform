@@ -2,6 +2,7 @@
 ml_star <- function(par, es, mods, n_bs, par_fixed, transf, verbose, penalty)
 {
   yi <- es$yi
+  if (!length(yi)) stop("No studies supplied.")
   vi <- es$vi
   ycv <- es$zcv*sqrt(vi)
   
@@ -23,17 +24,14 @@ ml_star <- function(par, es, mods, n_bs, par_fixed, transf, verbose, penalty)
   X <- model.matrix(mods, data = es)
   
   ### Compute the means
-  M <- X %*% bs
-  
+  M <- as.numeric(X %*% bs)
+
   ### Compute the log-likelihood of the truncated densities
-  q <- mapply(function(M, yi, vi, ycv, conventional, tau2)
-  {
+  sd <- sqrt(vi + tau2)
+  q <- dnorm(yi, mean = M, sd = sd, log = TRUE) -
     ifelse(yi > ycv,
-           dnorm(yi, mean = M, sd = sqrt(vi+tau2), log = TRUE) -
-             pnorm(ycv, mean = M, sd = sqrt(vi+tau2), lower.tail = FALSE, log.p = TRUE),
-           dnorm(yi, mean = M, sd = sqrt(vi+tau2), log = TRUE) - 
-             pnorm(ycv, mean = M, sd = sqrt(vi+tau2), log.p = TRUE))
-  }, M = M, yi = yi, vi = vi, ycv = ycv, MoreArgs = list(tau2 = tau2))
+           pnorm(ycv, mean = M, sd = sd, lower.tail = FALSE, log.p = TRUE),
+           pnorm(ycv, mean = M, sd = sd, log.p = TRUE))
   
   if (is.null(penalty))
   { # Regular maximum likelihood estimation
